@@ -1,0 +1,47 @@
+version: 2
+
+destroy:
+  steps:
+    opentofuDestroy:
+      before:
+        - name: List the targets and service accounts to check after the destroy
+          run: |
+            tofu state pull | jq -r '
+              [.resources[]? | select(.mode == "managed" and .type == "google_service_account") | .instances[].attributes
+                | "deleted:serviceAccount:\(.email)?uid=\(.unique_id)"] as $members
+              | [.resources[]? | select(.mode == "managed") | .type as $type | .instances[].attributes
+                | if $type == "google_project_iam_member" then "projects \(.project)"
+                  elif $type == "google_folder_iam_member" then "folders \(.folder | ltrimstr("folders/"))"
+                  elif $type == "google_organization_iam_member" then "organizations \(.org_id)"
+                  else empty end]
+              | unique[] as $target | $members[] | "\($target) \(.)"' >> .deleted-service-account-members
+      after:
+        - name: Remove what Google left of the deleted service accounts from the targets' policies
+          run: |
+            members=.deleted-service-account-members
+            [ -s "$members" ] || exit 0
+            if ! command -v gcloud > /dev/null; then
+              echo "Left any grants of the deleted service accounts in place, as the gcloud CLI is not installed." >&2
+              exit 0
+            fi
+            iam() {
+              group=$1
+              shift
+              if [ "$group" = folders ]; then gcloud resource-manager folders "$@"; else gcloud "$group" "$@"; fi
+            }
+            sort -u "$members" | cut -d ' ' -f 1,2 | uniq | while read -r kind id; do
+              if ! policy=$(iam "$kind" get-iam-policy "$id" --format=json); then
+                echo "Could not read the IAM policy of $kind/$id, so any grants of the deleted service accounts stay there." >&2
+                continue
+              fi
+              printf '%s' "$policy" | jq -r --arg target "$kind $id " --rawfile members "$members" '
+                ($members | split("\n") | map(select(startswith($target)) | ltrimstr($target))) as $deleted
+                | .bindings[]? | .role as $role | .members[] | select(IN($deleted[]; .)) | "\($role) \(.)"' |
+                sort -u | while read -r role member; do
+                  if iam "$kind" remove-iam-policy-binding "$id" --role="$role" --member="$member" --all --format=none < /dev/null; then
+                    echo "Removed $member from $role on $kind/$id."
+                  else
+                    echo "Could not remove $member from $role on $kind/$id." >&2
+                  fi
+                done
+            done
