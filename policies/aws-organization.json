@@ -1,0 +1,226 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CallerIdentity",
+      "Effect": "Allow",
+      "Action": "sts:GetCallerIdentity",
+      "Resource": "*"
+    },
+    {
+      "Sid": "Roles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:ListRoleTags",
+        "iam:ListRolePolicies",
+        "iam:GetRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:DeleteRolePermissionsBoundary",
+        "iam:ListInstanceProfilesForRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/env0-*",
+        "arn:aws:iam::*:role/env-zero-*"
+      ]
+    },
+    {
+      "Sid": "AttachAwsManagedPolicies",
+      "Effect": "Allow",
+      "Action": "iam:AttachRolePolicy",
+      "Resource": [
+        "arn:aws:iam::*:role/env0-*",
+        "arn:aws:iam::*:role/env-zero-*"
+      ],
+      "Condition": {
+        "ArnLike": {
+          "iam:PolicyARN": "arn:aws:iam::aws:policy/*"
+        }
+      }
+    },
+    {
+      "Sid": "PassOidcProviderFunctionRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::*:role/env0-*",
+        "arn:aws:iam::*:role/env-zero-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "OidcProviderStacks",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateStack",
+        "cloudformation:UpdateStack",
+        "cloudformation:DeleteStack",
+        "cloudformation:DescribeStacks",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:GetTemplate"
+      ],
+      "Resource": [
+        "arn:aws:cloudformation:*:*:stack/env0-*/*",
+        "arn:aws:cloudformation:*:*:stack/env-zero-*/*"
+      ]
+    },
+    {
+      "Sid": "OidcProviderFunction",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateFunction",
+        "lambda:DeleteFunction",
+        "lambda:GetFunction*",
+        "lambda:GetRuntimeManagementConfig",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:InvokeFunction",
+        "lambda:ListTags",
+        "lambda:TagResource",
+        "lambda:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:lambda:*:*:function:env0-*",
+        "arn:aws:lambda:*:*:function:env-zero-*"
+      ]
+    },
+    {
+      "Sid": "OidcProviderFunctionLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:DeleteRetentionPolicy",
+        "logs:GetDataProtectionPolicy",
+        "logs:ListTagsForResource",
+        "logs:TagResource",
+        "logs:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:*:*:log-group:env0-*",
+        "arn:aws:logs:*:*:log-group:env-zero-*"
+      ]
+    },
+    {
+      "Sid": "DescribeLogsAndNetworkInterfaces",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogGroups",
+        "logs:DescribeResourcePolicies",
+        "logs:DescribeIndexPolicies",
+        "ec2:DescribeNetworkInterfaces"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CurBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket",
+        "s3:DeleteBucket",
+        "s3:ListBucket",
+        "s3:ListBucketVersions",
+        "s3:GetBucket*",
+        "s3:Get*Configuration",
+        "s3:PutBucketTagging",
+        "s3:PutBucketPolicy",
+        "s3:DeleteBucketPolicy",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketOwnershipControls"
+      ],
+      "Resource": [
+        "arn:aws:s3:::env0-*",
+        "arn:aws:s3:::env-zero-*"
+      ]
+    },
+    {
+      "Sid": "CurBucketTestObject",
+      "Effect": "Allow",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": [
+        "arn:aws:s3:::env0-*/aws-programmatic-access-test-object",
+        "arn:aws:s3:::env-zero-*/aws-programmatic-access-test-object"
+      ]
+    },
+    {
+      "Sid": "CurExport",
+      "Effect": "Allow",
+      "Action": [
+        "bcm-data-exports:CreateExport",
+        "bcm-data-exports:UpdateExport",
+        "bcm-data-exports:DeleteExport",
+        "bcm-data-exports:GetExport",
+        "bcm-data-exports:ListTagsForResource",
+        "bcm-data-exports:TagResource",
+        "bcm-data-exports:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:bcm-data-exports:*:*:export/*",
+        "arn:aws:bcm-data-exports:*:*:table/COST_AND_USAGE_REPORT",
+        "arn:aws:billing::*:billingview/*"
+      ]
+    },
+    {
+      "Sid": "CurExportReportDefinition",
+      "Effect": "Allow",
+      "Action": "cur:PutReportDefinition",
+      "Resource": "*"
+    },
+    {
+      "Sid": "OrganizationReads",
+      "Effect": "Allow",
+      "Action": [
+        "organizations:DescribeOrganization",
+        "organizations:ListRoots",
+        "organizations:ListAccounts",
+        "organizations:ListAWSServiceAccessForOrganization"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ServiceManagedStackSets",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateStackSet",
+        "cloudformation:UpdateStackSet",
+        "cloudformation:DeleteStackSet",
+        "cloudformation:DescribeStackSet",
+        "cloudformation:DescribeStackSetOperation",
+        "cloudformation:ListStackSetOperationResults",
+        "cloudformation:CreateStackInstances",
+        "cloudformation:UpdateStackInstances",
+        "cloudformation:DeleteStackInstances",
+        "cloudformation:ListStackInstances",
+        "cloudformation:DescribeStackInstance",
+        "cloudformation:TagResource",
+        "cloudformation:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:cloudformation:*:*:stackset/env0-*:*",
+        "arn:aws:cloudformation:*:*:stackset/env-zero-*:*",
+        "arn:aws:cloudformation:*:*:stackset-target/*",
+        "arn:aws:cloudformation:*::type/resource/*"
+      ]
+    }
+  ]
+}

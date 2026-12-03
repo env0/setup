@@ -72,3 +72,21 @@ The Cloud Compass modules come from env zero's published archive, pinned by comm
 (deploy role ARN per member account ID, only for accounts whose stack instance is `CURRENT`), and
 `deploy_stack_instance_statuses` (status of the deploy role's stack instance in `deploy_roles_region` per member
 account ID).
+
+### Deploying credential policy
+
+The deployment credential that applies `aws/` needs these permissions to apply and to destroy. Use them instead of
+`AdministratorAccess`:
+
+- `account_mode = "single"`: [`policies/aws-single-account.json`](policies/aws-single-account.json).
+- `account_mode = "organization"`: [`policies/aws-organization.json`](policies/aws-organization.json). Attach it in
+  the management account. It adds the Organizations reads and the StackSets to the single account policy.
+
+The policies are for the `aws` partition. They limit the roles, stacks, StackSets, functions, log groups and the S3
+bucket to names that start with `env0-` or `env-zero-`. These are the defaults and the names env zero gives each setup.
+If you set `name`, `deploy_role_name` or `names` to other names, change the patterns to match. Reads, the CUR export
+and the StackSet targets are not limited by name. The StackSets create the member account roles with their own roles,
+so the credential needs no access to member accounts.
+
+The credential can create a role, give it any policy and set its trust. It can give itself full access through such a
+role, so keep it only for this environment.
