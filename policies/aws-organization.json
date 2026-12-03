@@ -193,6 +193,7 @@
         "organizations:DescribeOrganization",
         "organizations:ListRoots",
         "organizations:ListAccounts",
+        "organizations:ListDelegatedAdministrators",
         "organizations:ListAWSServiceAccessForOrganization"
       ],
       "Resource": "*"
