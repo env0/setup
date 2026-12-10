@@ -1,7 +1,7 @@
 mock_provider "google" {
   mock_data "google_iam_workload_identity_pool_provider" {
     defaults = {
-      attribute_condition = "assertion.sub == 'tenant:t-1'"
+      attribute_condition = "google.subject == 'tenant:t-1'"
       oidc                = [{ issuer_uri = "https://oidc.cloudquery.io/tenants/t-1", allowed_audiences = [], jwks_json = "", discovery_uri = "" }]
     }
   }

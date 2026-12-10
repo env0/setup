@@ -11,9 +11,10 @@ It writes only non-authoritative `*_iam_member` resources, so it never replaces 
 | Deploy service account, one per target, in the identity project | `google_service_account.deploy["<target>"]` | `env-zero-<name_suffix>-<first 6 hex of sha1(target)>` |
 | Each role of a target, at the target | `google_{project,folder,organization}_iam_member.deploy["<target>\|<role>"]` | – |
 | Trust: an env zero project may act as the target's account (`roles/iam.workloadIdentityUser`) | `google_service_account_iam_member.trust["<target>\|<env zero project ID>"]` | member `principalSet://iam.googleapis.com/<env zero pool>/attribute.project_id/<project ID>` |
-| Read access: CloudQuery's pool and provider, which the connect script creates in the identity project; the module only reads them, and fails the plan unless the provider trusts CloudQuery's issuer for its subject alone | `data.google_iam_workload_identity_pool.cloudquery["read"]`, `data.google_iam_workload_identity_pool_provider.cloudquery["read"]` | CloudQuery's IDs; condition `assertion.sub == '<subject>'` |
+| Read access: CloudQuery's pool and provider, which the connect script creates in the identity project; the module only reads them, and fails the plan unless the provider trusts CloudQuery's issuer for its subject alone | `data.google_iam_workload_identity_pool.cloudquery["read"]`, `data.google_iam_workload_identity_pool_provider.cloudquery["read"]` | CloudQuery's IDs; condition `google.subject == '<subject>'`, the form CloudQuery accepts |
 | Read access: read service account and its trust | `google_service_account.read["read"]`, `google_service_account_iam_member.read_trust["read"]` | `env-zero-<name_suffix>-read`; member `principal://…/subject/<subject>` |
 | Read access: `roles/viewer` and `roles/iam.securityReviewer` at each read target | `google_{project,folder,organization}_iam_member.read["<target>\|<role>"]` | – |
+| Read access: what CloudQuery's check reads as the read service account: its provider (`roles/iam.workloadIdentityPoolViewer` on the identity project) and its own policy (`roles/iam.serviceAccountViewer` on itself) | `google_project_iam_member.read_pool_viewer["read"]`, `google_service_account_iam_member.read_self_viewer["read"]` | – |
 
 Target keys are `projects/<project ID>`, `folders/<number>` or `organizations/<number>`. Every description reads `created-by=env-zero env-zero-organization=<org> env-zero-setup=<setup_id>`, plus the target.
 
@@ -66,3 +67,33 @@ tofu init -backend=false && tofu test
 ```
 
 OpenTofu 1.13.1, as CI. The five files in `tests/` run on a mocked `google` provider. Terraform 1.5.7 validates only.
+
+`versions.tf` pins the `google` provider exactly, and `.terraform.lock.hcl` holds its checksums, since the setup service account applies with IAM admin. After a bump, lock it again and commit the lock file:
+
+```bash
+tofu providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 && rm -rf .terraform
+```
+
+## Publishing
+
+`env0/setup` serves the module to the setup environment. Until CI does it:
+
+1. Copy `services/configuration-service/opentofu/env-zero-gcp-identities/`, as committed, to `env0/setup` branch `gcp-identities`, path `gcp/`, replacing the folder. The module has no `../` sources, so it copies as is.
+
+   ```bash
+   git -C setup fetch origin
+   git -C setup switch gcp-identities || git -C setup switch -c gcp-identities origin/HEAD
+   rm -rf setup/gcp && mkdir setup/gcp
+   git archive --format=tar HEAD:services/configuration-service/opentofu/env-zero-gcp-identities | tar -x -C setup/gcp
+   git -C setup add -A gcp && git -C setup commit -m "Update the env zero Google Cloud identities module"
+   git -C setup push origin gcp-identities
+   git -C setup rev-parse HEAD
+   ```
+
+2. Pin that commit in `services/configuration-service/resources/env.yml`, next to the AWS pins:
+
+   ```yaml
+   GCP_SETUP_TEMPLATE_REPOSITORY: https://github.com/env0/setup
+   GCP_SETUP_TEMPLATE_PATH: gcp
+   GCP_SETUP_TEMPLATE_REVISION: <commit from step 1>
+   ```

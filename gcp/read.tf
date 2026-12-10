@@ -33,7 +33,7 @@ data "google_iam_workload_identity_pool_provider" "cloudquery" {
   lifecycle {
     postcondition {
       condition = (
-        self.attribute_condition == "assertion.sub == '${var.read_access.cloudquery_subject}'" &&
+        self.attribute_condition == "google.subject == '${var.read_access.cloudquery_subject}'" &&
         one(self.oidc[*].issuer_uri) == var.read_access.cloudquery_issuer_url
       )
       error_message = "CloudQuery's provider in the identity project must trust its issuer for its subject alone. Run the connect script with read access again."
@@ -54,6 +54,20 @@ resource "google_service_account_iam_member" "read_trust" {
   service_account_id = "projects/${var.identity_project_id}/serviceAccounts/${local.read_email}"
   role               = "roles/iam.workloadIdentityUser"
   member             = "principal://iam.googleapis.com/projects/${local.identity_project_number}/locations/global/workloadIdentityPools/${data.google_iam_workload_identity_pool.cloudquery[each.key].workload_identity_pool_id}/subject/${var.read_access.cloudquery_subject}"
+}
+
+resource "google_project_iam_member" "read_pool_viewer" {
+  for_each = local.read_keys
+  project  = var.identity_project_id
+  role     = "roles/iam.workloadIdentityPoolViewer"
+  member   = "serviceAccount:${local.read_email}"
+}
+
+resource "google_service_account_iam_member" "read_self_viewer" {
+  for_each           = local.read_keys
+  service_account_id = "projects/${var.identity_project_id}/serviceAccounts/${local.read_email}"
+  role               = "roles/iam.serviceAccountViewer"
+  member             = "serviceAccount:${local.read_email}"
 }
 
 resource "google_project_iam_member" "read" {

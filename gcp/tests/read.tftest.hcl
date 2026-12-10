@@ -1,7 +1,7 @@
 mock_provider "google" {
   mock_data "google_iam_workload_identity_pool_provider" {
     defaults = {
-      attribute_condition = "assertion.sub == 'tenant:t-1'"
+      attribute_condition = "google.subject == 'tenant:t-1'"
       oidc                = [{ issuer_uri = "https://oidc.cloudquery.io/tenants/t-1", allowed_audiences = [], jwks_json = "", discovery_uri = "" }]
     }
   }
@@ -59,7 +59,19 @@ run "refuses_a_provider_that_trusts_another_subject" {
   override_data {
     target = data.google_iam_workload_identity_pool_provider.cloudquery["read"]
     values = {
-      attribute_condition = "assertion.sub == 'tenant:someone-else'"
+      attribute_condition = "google.subject == 'tenant:someone-else'"
+      oidc                = [{ issuer_uri = "https://oidc.cloudquery.io/tenants/t-1", allowed_audiences = [], jwks_json = "", discovery_uri = "" }]
+    }
+  }
+  expect_failures = [data.google_iam_workload_identity_pool_provider.cloudquery]
+}
+
+run "refuses_a_provider_whose_condition_cloudquery_cannot_read" {
+  command = plan
+  override_data {
+    target = data.google_iam_workload_identity_pool_provider.cloudquery["read"]
+    values = {
+      attribute_condition = "assertion.sub == 'tenant:t-1'"
       oidc                = [{ issuer_uri = "https://oidc.cloudquery.io/tenants/t-1", allowed_audiences = [], jwks_json = "", discovery_uri = "" }]
     }
   }
@@ -118,6 +130,26 @@ run "grants_viewer_and_security_reviewer_at_each_read_target" {
   }
 }
 
+run "lets_the_read_service_account_read_its_pool_and_its_own_policy_for_cloudquerys_check" {
+  command = plan
+  assert {
+    condition = (
+      google_project_iam_member.read_pool_viewer["read"].project == "identity-prj" &&
+      google_project_iam_member.read_pool_viewer["read"].role == "roles/iam.workloadIdentityPoolViewer" &&
+      google_project_iam_member.read_pool_viewer["read"].member == "serviceAccount:env-zero-ab12cd-read@identity-prj.iam.gserviceaccount.com"
+    )
+    error_message = "the read service account can read CloudQuery's provider in the identity project"
+  }
+  assert {
+    condition = (
+      google_service_account_iam_member.read_self_viewer["read"].service_account_id == "projects/identity-prj/serviceAccounts/env-zero-ab12cd-read@identity-prj.iam.gserviceaccount.com" &&
+      google_service_account_iam_member.read_self_viewer["read"].role == "roles/iam.serviceAccountViewer" &&
+      google_service_account_iam_member.read_self_viewer["read"].member == "serviceAccount:env-zero-ab12cd-read@identity-prj.iam.gserviceaccount.com"
+    )
+    error_message = "the read service account can read its own IAM policy, and only its own"
+  }
+}
+
 run "returns_the_read_outputs" {
   command = apply
   assert {
@@ -149,6 +181,8 @@ run "turning_read_access_off_removes_every_read_resource" {
       length(data.google_iam_workload_identity_pool_provider.cloudquery) == 0 &&
       length(google_service_account.read) == 0 &&
       length(google_service_account_iam_member.read_trust) == 0 &&
+      length(google_service_account_iam_member.read_self_viewer) == 0 &&
+      length(google_project_iam_member.read_pool_viewer) == 0 &&
       length(google_project_iam_member.read) == 0 &&
       length(google_folder_iam_member.read) == 0 &&
       length(google_organization_iam_member.read) == 0
