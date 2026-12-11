@@ -15,6 +15,7 @@ It writes only non-authoritative `*_iam_member` resources, so it never replaces 
 | Read access: read service account and its trust | `google_service_account.read["read"]`, `google_service_account_iam_member.read_trust["read"]` | `env-zero-<name_suffix>-read`; member `principal://…/subject/<subject>` |
 | Read access: `roles/viewer` and `roles/iam.securityReviewer` at each read target | `google_{project,folder,organization}_iam_member.read["<target>\|<role>"]` | – |
 | Read access: what CloudQuery's check reads as the read service account: its provider (`roles/iam.workloadIdentityPoolViewer` on the identity project) and its own policy (`roles/iam.serviceAccountViewer` on itself) | `google_project_iam_member.read_pool_viewer["read"]`, `google_service_account_iam_member.read_self_viewer["read"]` | – |
+| Read access: the identity project's enabled services (`roles/serviceusage.serviceUsageViewer`), which CloudQuery's `enabled_services_only` lists in the credentials project, or the sync fails | `google_project_iam_member.read_service_usage_viewer["read"]` | – |
 
 Target keys are `projects/<project ID>`, `folders/<number>` or `organizations/<number>`. Every description reads `created-by=env-zero env-zero-organization=<org> env-zero-setup=<setup_id>`, plus the target.
 

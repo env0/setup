@@ -63,6 +63,13 @@ resource "google_project_iam_member" "read_pool_viewer" {
   member   = "serviceAccount:${local.read_email}"
 }
 
+resource "google_project_iam_member" "read_service_usage_viewer" {
+  for_each = local.read_keys
+  project  = var.identity_project_id
+  role     = "roles/serviceusage.serviceUsageViewer"
+  member   = "serviceAccount:${local.read_email}"
+}
+
 resource "google_service_account_iam_member" "read_self_viewer" {
   for_each           = local.read_keys
   service_account_id = "projects/${var.identity_project_id}/serviceAccounts/${local.read_email}"
