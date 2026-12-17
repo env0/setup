@@ -91,7 +91,7 @@ data "aws_organizations_organization" "current" {
 
 module "oidc_provider" {
   for_each = local.oidc_keys
-  source   = "https://env0-cloud-compass-templates-prod.s3.amazonaws.com/6ffd4753b268/cloud-compass-opentofu.zip//cloud-compass-oidc-provider"
+  source   = "https://env0-cloud-compass-templates-prod.s3.amazonaws.com/e66302509595/cloud-compass-opentofu.zip//cloud-compass-oidc-provider"
 
   name     = var.name
   issuer   = var.context_layer_oidc_issuer
@@ -235,7 +235,7 @@ resource "aws_iam_role_policy" "cur_read" {
   policy   = data.aws_iam_policy_document.cur_read[each.key].json
 }
 
-# CloudQuery's assetInventoryAdditionalReadActions (cdk-onboarding/lib/common/iam.ts), which ReadOnlyAccess lacks.
+# Read actions that ReadOnlyAccess lacks.
 data "aws_iam_policy_document" "additional_read" {
   for_each = local.read_keys
 
@@ -256,7 +256,49 @@ resource "aws_iam_role_policy" "additional_read" {
   policy   = data.aws_iam_policy_document.additional_read[each.key].json
 }
 
-# CloudQuery's Deny list (cdk-onboarding/lib/common/iam.ts), with the CUR bucket kept readable as in its unified stack.
+# CloudTrail log files, which the Activity sync reads from the trail's bucket.
+data "aws_iam_policy_document" "cloudtrail_read" {
+  for_each = local.read_keys
+
+  statement {
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = ["arn:${local.partition}:s3:::*/AWSLogs/*/CloudTrail/*_CloudTrail_*.json.gz", "arn:${local.partition}:s3:::*/AWSLogs/*/CloudTrail-Digest/*_CloudTrail-Digest_*.json.gz"]
+  }
+
+  statement {
+    effect    = "Allow"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:${local.partition}:s3:::*"]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["*AWSLogs/*"]
+    }
+  }
+
+  statement {
+    effect    = "Allow"
+    actions   = ["kms:Decrypt"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringLike"
+      variable = "kms:ViaService"
+      values   = ["s3.*.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "cloudtrail_read" {
+  for_each = local.read_keys
+  name     = "cloudtrail-read"
+  role     = aws_iam_role.read[each.key].id
+  policy   = data.aws_iam_policy_document.cloudtrail_read[each.key].json
+}
+
+# Denies reads of data, such as secrets, messages and S3 objects, except CloudTrail log files and the CUR bucket.
 data "aws_iam_policy_document" "default_deny" {
   for_each = local.read_keys
 
@@ -285,12 +327,10 @@ data "aws_iam_policy_document" "default_deny" {
     resources = ["*"]
   }
 
-  # Without cost data the role reads no S3 object at all.
   statement {
     effect        = "Deny"
-    actions       = ["s3:GetObject"]
-    resources     = var.include_cost_data ? null : ["*"]
-    not_resources = var.include_cost_data ? ["${aws_s3_bucket.cur[each.key].arn}/*"] : null
+    actions       = ["s3:GetObject", "s3:GetObjectVersion"]
+    not_resources = var.include_cost_data ? ["${aws_s3_bucket.cur[each.key].arn}/*", "arn:${local.partition}:s3:::*/AWSLogs/*/CloudTrail/*_CloudTrail_*.json.gz", "arn:${local.partition}:s3:::*/AWSLogs/*/CloudTrail-Digest/*_CloudTrail-Digest_*.json.gz"] : ["arn:${local.partition}:s3:::*/AWSLogs/*/CloudTrail/*_CloudTrail_*.json.gz", "arn:${local.partition}:s3:::*/AWSLogs/*/CloudTrail-Digest/*_CloudTrail-Digest_*.json.gz"]
   }
 }
 

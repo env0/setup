@@ -92,7 +92,7 @@ Resources:
                       - bcm-data-exports:ListTables
                     Resource: '*'
             - {Ref: 'AWS::NoValue'}
-        # CloudQuery's assetInventoryAdditionalReadActions (cdk-onboarding/lib/common/iam.ts), which ReadOnlyAccess lacks.
+        # Read actions that ReadOnlyAccess lacks.
         - PolicyName: additional-read
           PolicyDocument:
             Version: '2012-10-17'
@@ -102,7 +102,29 @@ Resources:
                   - quicksight:ListGroups
                   - quicksight:ListUsers
                 Resource: '*'
-        # CloudQuery's org onboarding Deny list (cloudquery/platform cloudformation/cdk-onboarding/lib/common/iam.ts).
+        # CloudTrail log files, which the Activity sync reads from the trail's bucket.
+        - PolicyName: cloudtrail-read
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - {'Fn::Sub': 'arn:${AWS::Partition}:s3:::*/AWSLogs/*/CloudTrail/*_CloudTrail_*.json.gz'}
+                  - {'Fn::Sub': 'arn:${AWS::Partition}:s3:::*/AWSLogs/*/CloudTrail-Digest/*_CloudTrail-Digest_*.json.gz'}
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: {'Fn::Sub': 'arn:${AWS::Partition}:s3:::*'}
+                Condition:
+                  StringLike:
+                    s3:prefix: '*AWSLogs/*'
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: '*'
+                Condition:
+                  StringLike:
+                    kms:ViaService: s3.*.amazonaws.com
+        # Denies reads of data, such as secrets, messages and S3 objects, except CloudTrail log files.
         - PolicyName: default-deny
           PolicyDocument:
             Version: '2012-10-17'
@@ -122,13 +144,19 @@ Resources:
                   - kinesis:Get*
                   - lambda:GetFunction
                   - logs:GetLogEvents
-                  - s3:GetObject
                   - sdb:Select*
                   - sqs:ReceiveMessage
                   - secretsmanager:GetSecretValue
                   - ssm:GetCommandInvocation
                   - ssm:GetParameter*
                 Resource: '*'
+              - Effect: Deny
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                NotResource:
+                  - {'Fn::Sub': 'arn:${AWS::Partition}:s3:::*/AWSLogs/*/CloudTrail/*_CloudTrail_*.json.gz'}
+                  - {'Fn::Sub': 'arn:${AWS::Partition}:s3:::*/AWSLogs/*/CloudTrail-Digest/*_CloudTrail-Digest_*.json.gz'}
 
 Outputs:
   RoleArn:
