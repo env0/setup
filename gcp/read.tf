@@ -1,6 +1,11 @@
 locals {
-  read_keys  = var.read_access.enabled ? toset(["read"]) : toset([])
-  read_roles = ["roles/viewer", "roles/iam.securityReviewer"]
+  read_keys = var.read_access.enabled ? toset(["read"]) : toset([])
+  read_roles = [
+    "roles/viewer",
+    "roles/iam.securityReviewer",
+    "roles/cloudasset.viewer",
+    "roles/firebaserules.viewer",
+  ]
 
   read_email = one([
     for account in values(google_service_account.read) :

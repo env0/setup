@@ -110,7 +110,7 @@ variable "deploy_project_ids_by_target" {
 }
 
 variable "read_access" {
-  description = "Cloud Compass read access: a workload identity pool and provider with CloudQuery's IDs that trust its issuer for its subject alone, and a read service account it may act as, granted roles/viewer and roles/iam.securityReviewer at each read target (keyed as in targets)."
+  description = "Cloud Compass read access: a workload identity pool and provider with CloudQuery's IDs that trust its issuer for its subject alone, and a read service account it may act as, granted roles/viewer, roles/iam.securityReviewer, roles/cloudasset.viewer and roles/firebaserules.viewer at each read target (keyed as in targets)."
   type = object({
     enabled = bool
     targets = map(object({

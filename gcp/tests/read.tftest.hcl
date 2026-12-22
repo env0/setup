@@ -98,15 +98,30 @@ run "lets_cloudquerys_subject_alone_act_as_the_read_service_account" {
   }
 }
 
-run "grants_viewer_and_security_reviewer_at_each_read_target" {
+run "grants_the_read_roles_at_each_read_target" {
   command = plan
   assert {
     condition = (
-      toset(keys(google_project_iam_member.read)) == toset(["projects/app-prod|roles/viewer", "projects/app-prod|roles/iam.securityReviewer"]) &&
-      toset(keys(google_folder_iam_member.read)) == toset(["folders/123456|roles/viewer", "folders/123456|roles/iam.securityReviewer"]) &&
-      toset(keys(google_organization_iam_member.read)) == toset(["organizations/456789|roles/viewer", "organizations/456789|roles/iam.securityReviewer"])
+      toset(keys(google_project_iam_member.read)) == toset([
+        "projects/app-prod|roles/viewer",
+        "projects/app-prod|roles/iam.securityReviewer",
+        "projects/app-prod|roles/cloudasset.viewer",
+        "projects/app-prod|roles/firebaserules.viewer",
+      ]) &&
+      toset(keys(google_folder_iam_member.read)) == toset([
+        "folders/123456|roles/viewer",
+        "folders/123456|roles/iam.securityReviewer",
+        "folders/123456|roles/cloudasset.viewer",
+        "folders/123456|roles/firebaserules.viewer",
+      ]) &&
+      toset(keys(google_organization_iam_member.read)) == toset([
+        "organizations/456789|roles/viewer",
+        "organizations/456789|roles/iam.securityReviewer",
+        "organizations/456789|roles/cloudasset.viewer",
+        "organizations/456789|roles/firebaserules.viewer",
+      ])
     )
-    error_message = "each read target gets roles/viewer and roles/iam.securityReviewer"
+    error_message = "each read target gets every read role"
   }
   assert {
     condition = (
