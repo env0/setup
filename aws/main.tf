@@ -91,7 +91,7 @@ data "aws_organizations_organization" "current" {
 
 module "oidc_provider" {
   for_each = local.oidc_keys
-  source   = "https://env0-cloud-compass-templates-prod.s3.amazonaws.com/e66302509595/cloud-compass-opentofu.zip//cloud-compass-oidc-provider"
+  source   = "https://env0-cloud-compass-templates-prod.s3.amazonaws.com/57dc8e96e6fc/cloud-compass-opentofu.zip//cloud-compass-oidc-provider"
 
   name     = var.name
   issuer   = var.context_layer_oidc_issuer
@@ -242,6 +242,7 @@ data "aws_iam_policy_document" "additional_read" {
   statement {
     effect = "Allow"
     actions = [
+      "elasticloadbalancing:ListProxyWafAssociations",
       "quicksight:ListGroups",
       "quicksight:ListUsers",
     ]

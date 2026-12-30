@@ -99,6 +99,7 @@ Resources:
             Statement:
               - Effect: Allow
                 Action:
+                  - elasticloadbalancing:ListProxyWafAssociations
                   - quicksight:ListGroups
                   - quicksight:ListUsers
                 Resource: '*'
